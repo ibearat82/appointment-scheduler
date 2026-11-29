@@ -10,8 +10,10 @@ import jakarta.servlet.http.HttpServletResponse;
 
 /**
  * Interceptor (Interceptor design pattern) that logs every web request on the
- * way in and its status and duration on the way out. This is the base for the
- * entry/exit logging and cloud log shipping added in Milestone 4.
+ * way in and its status and duration on the way out. Method-level entry/exit
+ * logging for controllers, services, and repositories is done by
+ * {@link MethodLoggingAspect}; both write through SLF4J, so on Azure the lines
+ * are also sent to Loggly.
  */
 @Component
 public class LoggingInterceptor implements HandlerInterceptor {

@@ -3,8 +3,6 @@ package com.gcu.scheduler.controller;
 import java.security.Principal;
 import java.time.LocalDate;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -33,8 +31,6 @@ import jakarta.validation.Valid;
 @Controller
 @RequestMapping("/admin")
 public class AdminController {
-
-    private static final Logger log = LoggerFactory.getLogger(AdminController.class);
 
     private final AppointmentService appointmentService;
     private final TimeSlotService timeSlotService;
@@ -122,7 +118,6 @@ public class AdminController {
     @PostMapping("/visit-types/save")
     public String saveVisitType(@Valid @ModelAttribute("visitType") VisitType visitType, BindingResult result,
                                 RedirectAttributes redirect) {
-        log.info("Entering saveVisitType() for '{}'", visitType.getName());
         if (result.hasErrors()) {
             return "admin/visit-type-form";
         }

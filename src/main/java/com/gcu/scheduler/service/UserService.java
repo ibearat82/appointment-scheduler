@@ -2,8 +2,6 @@ package com.gcu.scheduler.service;
 
 import java.util.List;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
@@ -25,8 +23,6 @@ import com.gcu.scheduler.repository.UserRepository;
  */
 @Service
 public class UserService implements UserDetailsService {
-
-    private static final Logger log = LoggerFactory.getLogger(UserService.class);
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
@@ -68,7 +64,6 @@ public class UserService implements UserDetailsService {
      */
     @Transactional
     public User registerPatient(RegistrationForm form) {
-        log.info("Entering registerPatient() for {}", form.getEmail());
         String email = form.getEmail().trim().toLowerCase();
         if (userRepository.existsByEmailIgnoreCase(email)) {
             throw new DuplicateEmailException(email);
@@ -82,7 +77,6 @@ public class UserService implements UserDetailsService {
         user.setPasswordHash(passwordEncoder.encode(form.getPassword()));
         user.setRole(Role.PATIENT);
         User saved = userRepository.save(user);
-        log.info("Exiting registerPatient() - created user id {}", saved.getId());
         return saved;
     }
 
@@ -121,14 +115,12 @@ public class UserService implements UserDetailsService {
      */
     @Transactional
     public User updateProfile(String email, ProfileForm form) {
-        log.info("Entering updateProfile() for {}", email);
         User user = findByEmail(email);
         user.setFirstName(form.getFirstName().trim());
         user.setLastName(form.getLastName().trim());
         user.setPhone(form.getPhone().trim());
         user.setDateOfBirth(form.getDateOfBirth());
         User saved = userRepository.save(user);
-        log.info("Exiting updateProfile() for {}", email);
         return saved;
     }
 

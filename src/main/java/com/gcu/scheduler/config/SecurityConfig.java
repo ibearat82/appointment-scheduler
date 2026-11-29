@@ -36,6 +36,8 @@ public class SecurityConfig {
         http
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/", "/login", "/register", "/css/**", "/js/**", "/images/**", "/error").permitAll()
+                // health and info endpoints for the Uptime Robot availability monitor
+                .requestMatchers("/actuator/health", "/actuator/health/**", "/actuator/info").permitAll()
                 .requestMatchers("/admin/**").hasRole("ADMIN")
                 .requestMatchers("/patient/**", "/profile/**", "/dashboard").hasAnyRole("PATIENT", "ADMIN")
                 .anyRequest().authenticated())

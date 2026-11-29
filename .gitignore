@@ -13,3 +13,4 @@ target/
 # local secrets
 application-local.properties
 .env
+logs/

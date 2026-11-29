@@ -1,0 +1,111 @@
+# ---------------------------------------------------------------
+# Appointment Scheduler - automated build pipeline (Milestone 4)
+#
+# On every push and pull request to main:
+#   1. build   - compile, run the unit tests, package the JAR (Maven)
+# On a push to main only (after the build passes):
+#   2. docker  - build the container image and push it to Docker Hub
+#                with two tags: latest and the short commit id
+#   3. deploy  - point the Azure Container App at the new image
+#                (runs only when the AZURE_CREDENTIALS secret exists)
+#
+# Repository secrets (Settings -> Secrets and variables -> Actions):
+#   DOCKERHUB_USERNAME   Docker Hub user (ibearat82)
+#   DOCKERHUB_TOKEN      Docker Hub access token (Read & Write)
+#   AZURE_CREDENTIALS    optional, service principal JSON for the deploy job
+# ---------------------------------------------------------------
+name: Build and Deploy
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+env:
+  IMAGE: ibearat82/appointment-scheduler
+  RESOURCE_GROUP: rg-appointment-scheduler
+  CONTAINER_APP: appt-scheduler-a2
+
+jobs:
+  build:
+    name: Build and test (Maven)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Build, run unit tests, and package
+        run: mvn -B verify
+
+      - name: Upload the JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: appointment-scheduler-jar
+          path: target/*.jar
+          retention-days: 7
+
+  docker:
+    name: Build and push image (Docker Hub)
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.vars.outputs.tag }}
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v4
+
+      - name: Work out the image tag
+        id: vars
+        run: echo "tag=$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64
+          push: true
+          tags: |
+            ${{ env.IMAGE }}:latest
+            ${{ env.IMAGE }}:${{ steps.vars.outputs.tag }}
+
+  deploy:
+    name: Deploy to Azure Container Apps
+    needs: docker
+    runs-on: ubuntu-latest
+    env:
+      HAS_AZURE: ${{ secrets.AZURE_CREDENTIALS != '' }}
+    steps:
+      - name: Skip note
+        if: env.HAS_AZURE != 'true'
+        run: echo "AZURE_CREDENTIALS is not set, so the new image was pushed but not deployed. Update the image tag on the Container App in the Azure portal."
+
+      - name: Log in to Azure
+        if: env.HAS_AZURE == 'true'
+        uses: azure/login@v2
+        with:
+          creds: ${{ secrets.AZURE_CREDENTIALS }}
+
+      - name: Update the Container App image
+        if: env.HAS_AZURE == 'true'
+        run: |
+          az extension add --name containerapp --upgrade --only-show-errors
+          az containerapp update \
+            --name "$CONTAINER_APP" \
+            --resource-group "$RESOURCE_GROUP" \
+            --image "$IMAGE:${{ needs.docker.outputs.tag }}"

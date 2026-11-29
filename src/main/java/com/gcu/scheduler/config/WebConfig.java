@@ -6,7 +6,7 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 /**
  * Spring MVC configuration: registers the logging interceptor for all pages
- * (static files are skipped).
+ * (static files and the health check are skipped).
  */
 @Configuration
 public class WebConfig implements WebMvcConfigurer {
@@ -23,6 +23,6 @@ public class WebConfig implements WebMvcConfigurer {
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(loggingInterceptor)
-                .excludePathPatterns("/css/**", "/js/**", "/images/**", "/favicon.ico");
+                .excludePathPatterns("/css/**", "/js/**", "/images/**", "/favicon.ico", "/actuator/**");
     }
 }

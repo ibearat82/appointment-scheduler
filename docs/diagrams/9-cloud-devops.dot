@@ -1,0 +1,40 @@
+digraph G {
+  graph [rankdir=TB, ordering=out, fontname="DejaVu Sans", fontsize=13, nodesep=0.45, ranksep=0.55, pad=0.3, dpi=200, compound=true, newrank=true];
+  node [shape=box, style="rounded,filled", fillcolor="white", color="#5a6570", fontname="DejaVu Sans", fontsize=12, penwidth=1.3];
+  edge [color="#5a6570", fontname="DejaVu Sans", fontsize=10, fontcolor="#333333", penwidth=1.2];
+
+  subgraph cluster_dev { label="Developer laptop"; style="rounded,dashed"; color="#999999"; fontcolor="#333333";
+    sts [label="Spring Tool Suite\nsource code"]; }
+
+  subgraph cluster_gh { label="GitHub"; style="rounded"; color="#5a6570"; fontcolor="#333333";
+    repo [label="appointment-scheduler repo\n(code, Dockerfile, DDL, workflow)", fillcolor="#f2f2f2"];
+    gha  [label=<<b>GitHub Actions</b><br/>build.yml: mvn verify → docker build/push<br/>→ az containerapp update>, fillcolor="#eef6ee", color="#3c8a3c"];
+  }
+  hub [label="Docker Hub\nibearat82/appointment-scheduler\n:latest  ·  :&lt;commit&gt;", fillcolor="#f2f2f2"];
+  user [label="Patient / office staff\nbrowser (phone or desktop)", fillcolor="#eaf2fb", color="#2b65a8"];
+
+  subgraph cluster_az { label="Microsoft Azure  ·  rg-appointment-scheduler  ·  West US 2"; style="rounded"; color="#2b65a8"; penwidth=2; fontcolor="#1f4e79";
+    subgraph cluster_env { label="Container Apps environment (Consumption)"; style="rounded,filled"; fillcolor="#f3f7fc"; color="#8eb3dc"; fontcolor="#1f4e79";
+      ingress [label="HTTPS ingress\n(target port 8080)", color="#2b65a8"];
+      app [label=<<b>Container App: appt-scheduler-a2</b><br/>Java 21 · Spring Boot 3.5 JAR<br/>Controllers → Services → Repositories<br/><font point-size="10">MethodLoggingAspect: entry/exit logs · /actuator/health</font>>, color="#2b65a8"];
+      sec [label="Secrets: db-password, loggly-token\nEnv: DB_URL, DB_USERNAME,\nSPRING_PROFILES_ACTIVE=cloud", fillcolor="#fff8e1", color="#b8960c", fontsize=10];
+    }
+    db [shape=cylinder, style="filled", label=<<b>Azure Database for MySQL</b><br/>Flexible Server 8.4 · Burstable B1ms<br/>appointment_scheduler (4 tables)>, color="#2b65a8"];
+  }
+  loggly [label=<<b>Loggly</b><br/>cloud log search + alerts<br/>tag: appointment-scheduler>, fillcolor="#fdf0e6", color="#c0622b"];
+  uptime [label=<<b>Uptime Robot</b><br/>HTTP(s) check every 5 min<br/>/actuator/health → email alert>, fillcolor="#fdf0e6", color="#c0622b"];
+
+  sts -> repo [label="git push"];
+  repo -> gha [label="push / PR\ntrigger"];
+  gha -> hub [label="docker push"];
+  hub -> app [label="image pull"];
+  gha -> app [label="new revision", style=dashed, lhead=cluster_env];
+  user -> ingress [label="HTTPS"];
+  ingress -> app [weight=5];
+  app -> db [label="JDBC over TLS :3306"];
+  app -> loggly [label="HTTPS (async\nLogback appender)"];
+  uptime -> ingress [label="GET /actuator/health", color="#c0622b", fontcolor="#c0622b"];
+  {rank=same; hub; user; uptime}
+  hub -> user -> uptime [style=invis];
+  {rank=same; ingress; app; sec}
+}

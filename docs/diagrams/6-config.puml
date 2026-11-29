@@ -18,6 +18,21 @@ class LoggingInterceptor <<Component>> {
   + preHandle(request : HttpServletRequest, response : HttpServletResponse, handler : Object) : boolean
   + afterCompletion(request : HttpServletRequest, response : HttpServletResponse, handler : Object, ex : Exception) : void
 }
+class MethodLoggingAspect <<Aspect>> <<Component>> {
+  - {static} MAX_TEXT : int
+  --
+  + controllerLayer() : void
+  + businessLayer() : void
+  + dataLayer() : void
+  + logEntryAndExit(joinPoint : ProceedingJoinPoint) : Object
+  - applicationClass(joinPoint : ProceedingJoinPoint) : Class<?>
+  - describeArgs(args : Object[]) : String
+  - describe(value : Object) : String
+}
+note bottom of MethodLoggingAspect
+  @Around controller.*, service.*, bean(*Repository):
+  logs Entering / Exiting / exception for every public method
+end note
 class ClockConfig <<Configuration>> {
   --
   + clock() : Clock

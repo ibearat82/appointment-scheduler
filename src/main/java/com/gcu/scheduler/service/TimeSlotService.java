@@ -104,8 +104,6 @@ public class TimeSlotService {
      */
     @Transactional
     public int generateSlots(SlotGenerationForm form) {
-        log.info("Entering generateSlots() for {} {}-{} every {} min",
-                form.getDate(), form.getFromTime(), form.getToTime(), form.getIntervalMinutes());
         LocalDateTime now = LocalDateTime.now(clock);
         int created = 0;
         LocalTime start = form.getFromTime();
@@ -130,7 +128,6 @@ public class TimeSlotService {
             throw new BookingException("No new slots were created. They may already exist, be in the past, "
                     + "or the window is shorter than one slot.");
         }
-        log.info("Exiting generateSlots() - created {} slots", created);
         return created;
     }
 

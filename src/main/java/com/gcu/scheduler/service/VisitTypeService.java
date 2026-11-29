@@ -65,7 +65,6 @@ public class VisitTypeService {
      */
     @Transactional
     public VisitType save(VisitType visitType) {
-        log.info("Entering save() for visit type '{}'", visitType.getName());
         String name = visitType.getName().trim();
         boolean duplicate = visitType.getId() == null
                 ? visitTypeRepository.existsByNameIgnoreCase(name)
@@ -75,7 +74,6 @@ public class VisitTypeService {
         }
         visitType.setName(name);
         VisitType saved = visitTypeRepository.save(visitType);
-        log.info("Exiting save() - visit type id {}", saved.getId());
         return saved;
     }
 

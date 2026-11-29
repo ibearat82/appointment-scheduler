@@ -65,7 +65,6 @@ public class AppointmentService {
      */
     @Transactional
     public Appointment book(String patientEmail, BookingForm form) {
-        log.info("Entering book() for {} slot {}", patientEmail, form.getSlotId());
         User patient = userService.findByEmail(patientEmail);
         VisitType visitType = requireActiveVisitType(form.getVisitTypeId());
         TimeSlot slot = lockOpenFutureSlot(form.getSlotId());
@@ -80,7 +79,6 @@ public class AppointmentService {
         slot.setAvailable(false);
         Appointment saved = saveCatchingDoubleBooking(appointment);
         timeSlotRepository.save(slot);
-        log.info("Exiting book() - appointment id {}", saved.getId());
         return saved;
     }
 
@@ -95,7 +93,6 @@ public class AppointmentService {
      */
     @Transactional
     public Appointment reschedule(Long appointmentId, String userEmail, BookingForm form) {
-        log.info("Entering reschedule() for appointment {} by {}", appointmentId, userEmail);
         Appointment appointment = findForUser(appointmentId, userEmail);
         requireChangeable(appointment);
 
@@ -113,7 +110,6 @@ public class AppointmentService {
             timeSlotRepository.save(oldSlot);
         }
         Appointment saved = saveCatchingDoubleBooking(appointment);
-        log.info("Exiting reschedule() for appointment {}", appointmentId);
         return saved;
     }
 
@@ -125,7 +121,6 @@ public class AppointmentService {
      */
     @Transactional
     public void cancel(Long appointmentId, String userEmail) {
-        log.info("Entering cancel() for appointment {} by {}", appointmentId, userEmail);
         Appointment appointment = findForUser(appointmentId, userEmail);
         requireChangeable(appointment);
         TimeSlot slot = appointment.getTimeSlot();
@@ -133,7 +128,6 @@ public class AppointmentService {
         appointmentRepository.flush();
         slot.setAvailable(true);
         timeSlotRepository.save(slot);
-        log.info("Exiting cancel() - slot {} reopened", slot.getId());
     }
 
     /**

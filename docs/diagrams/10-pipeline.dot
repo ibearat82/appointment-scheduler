@@ -1,0 +1,37 @@
+digraph P {
+  graph [rankdir=TB, fontname="DejaVu Sans", nodesep=0.4, ranksep=0.35, pad=0.3, dpi=200];
+  node [shape=box, style="rounded,filled", fillcolor=white, color="#2b65a8", fontname="DejaVu Sans", fontsize=12, penwidth=1.3];
+  edge [color="#5a6570", fontname="DejaVu Sans", fontsize=10, penwidth=1.2];
+  start [shape=oval, label="Developer pushes to main\nor opens a pull request", fillcolor="#eaf2fb"];
+  subgraph cluster_b { label="Job 1: build (every push and PR)"; style="rounded,filled"; fillcolor="#f3f7fc"; color="#8eb3dc"; fontname="DejaVu Sans"; fontcolor="#1f4e79";
+    co [label="Check out code\nSet up JDK 21 (Temurin) + Maven cache"];
+    mv [label="mvn -B verify\ncompile → unit tests → package JAR"];
+    ok1 [shape=diamond, style=filled, label="Tests\npass?", fillcolor="#fff8e1", color="#b8960c"];
+    art [label="Upload JAR as build artifact"];
+  }
+  fail [label="Run marked failed (red X)\nGitHub emails the team\nnothing is deployed", fillcolor="#fdecea", color="#c0392b"];
+  pr [shape=diamond, style=filled, label="Push to\nmain?", fillcolor="#fff8e1", color="#b8960c"];
+  done1 [shape=oval, label="Stop: PR shows\ngreen check", fillcolor="#eef6ee", color="#3c8a3c"];
+  subgraph cluster_d { label="Job 2: docker"; style="rounded,filled"; fillcolor="#f3f7fc"; color="#8eb3dc"; fontname="DejaVu Sans"; fontcolor="#1f4e79";
+    dl [label="Log in to Docker Hub\n(DOCKERHUB_USERNAME / DOCKERHUB_TOKEN)"];
+    db [label="docker build (multi-stage, linux/amd64)\npush :latest and :<short commit id>"];
+  }
+  az [shape=diamond, style=filled, label="AZURE_CREDENTIALS\nset?", fillcolor="#fff8e1", color="#b8960c"];
+  subgraph cluster_z { label="Job 3: deploy"; style="rounded,filled"; fillcolor="#f3f7fc"; color="#8eb3dc"; fontname="DejaVu Sans"; fontcolor="#1f4e79";
+    al [label="azure/login (service principal)"];
+    up [label="az containerapp update\n--image ibearat82/appointment-scheduler:<commit>"];
+  }
+  man [label="Team sets the new image tag on the\nContainer App in the portal (new revision)"];
+  live [shape=oval, label="New revision live on Azure\nUptime Robot + Loggly confirm it is healthy", fillcolor="#eef6ee", color="#3c8a3c"];
+  start -> co -> mv -> ok1;
+  ok1 -> art [label="yes"];
+  ok1 -> fail [label="no"];
+  art -> pr;
+  pr -> done1 [label="no (PR)"];
+  pr -> dl [label="yes"];
+  dl -> db -> az;
+  az -> al [label="yes"];
+  az -> man [label="no"];
+  al -> up -> live;
+  man -> live;
+}

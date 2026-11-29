@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Appointment Scheduler - logging configuration (SLF4J + Logback), Milestone 4.
+
+  Laptop (default profile): logs go to the console and to
+      logs/appointment-scheduler.log (rolled daily and at 10 MB).
+  Azure (profile "cloud"): logs go to the console (Container Apps log stream)
+      and to Loggly. Set these on the Container App:
+          SPRING_PROFILES_ACTIVE=cloud
+          LOGGLY_TOKEN=<Loggly customer token>   (stored as a secret)
+-->
+<configuration>
+    <include resource="org/springframework/boot/logging/logback/defaults.xml"/>
+    <include resource="org/springframework/boot/logging/logback/console-appender.xml"/>
+
+    <springProperty scope="context" name="LOGGLY_TOKEN" source="loggly.token" defaultValue=""/>
+    <springProperty scope="context" name="LOGGLY_TAG" source="loggly.tag" defaultValue="appointment-scheduler"/>
+
+    <!-- Laptop: console + rolling file -->
+    <springProfile name="!cloud">
+        <include resource="org/springframework/boot/logging/logback/file-appender.xml"/>
+        <root level="INFO">
+            <appender-ref ref="CONSOLE"/>
+            <appender-ref ref="FILE"/>
+        </root>
+    </springProfile>
+
+    <!-- Azure: console + Loggly (cloud-based logging provider) -->
+    <springProfile name="cloud">
+        <appender name="LOGGLY" class="ch.qos.logback.ext.loggly.LogglyAppender">
+            <endpointUrl>https://logs-01.loggly.com/inputs/${LOGGLY_TOKEN}/tag/${LOGGLY_TAG}</endpointUrl>
+            <pattern>%d{"yyyy-MM-dd'T'HH:mm:ss.SSSXXX", America/Phoenix} %-5level [%thread] %logger{36} - %msg%n</pattern>
+        </appender>
+
+        <!-- Send to Loggly on a background thread so a slow network never slows a page -->
+        <appender name="ASYNC_LOGGLY" class="ch.qos.logback.classic.AsyncAppender">
+            <appender-ref ref="LOGGLY"/>
+            <queueSize>512</queueSize>
+            <neverBlock>true</neverBlock>
+        </appender>
+
+        <root level="INFO">
+            <appender-ref ref="CONSOLE"/>
+            <appender-ref ref="ASYNC_LOGGLY"/>
+        </root>
+    </springProfile>
+</configuration>

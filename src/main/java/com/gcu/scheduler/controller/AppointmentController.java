@@ -4,8 +4,6 @@ import java.security.Principal;
 import java.time.LocalDate;
 import java.util.List;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -34,8 +32,6 @@ import jakarta.validation.Valid;
 @Controller
 @RequestMapping("/patient")
 public class AppointmentController {
-
-    private static final Logger log = LoggerFactory.getLogger(AppointmentController.class);
 
     private final AppointmentService appointmentService;
     private final TimeSlotService timeSlotService;
@@ -100,7 +96,6 @@ public class AppointmentController {
     public String book(@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
                        @Valid @ModelAttribute("form") BookingForm form, BindingResult result,
                        Principal principal, Model model, RedirectAttributes redirect) {
-        log.info("Entering book() for {}", principal.getName());
         if (result.hasErrors()) {
             populateSlotChoices(model, date);
             return "patient/book";
@@ -108,7 +103,6 @@ public class AppointmentController {
         try {
             Appointment appointment = appointmentService.book(principal.getName(), form);
             redirect.addFlashAttribute("success", "Your appointment is booked.");
-            log.info("Exiting book() - appointment {}", appointment.getId());
             return "redirect:/patient/appointments/" + appointment.getId();
         } catch (BookingException e) {
             model.addAttribute("error", e.getMessage());
@@ -186,13 +180,11 @@ public class AppointmentController {
                        @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
                        @Valid @ModelAttribute("form") BookingForm form, BindingResult result,
                        Principal principal, Model model, RedirectAttributes redirect) {
-        log.info("Entering edit() for appointment {}", id);
         Appointment appointment = appointmentService.findForUser(id, principal.getName());
         if (!result.hasErrors()) {
             try {
                 appointmentService.reschedule(id, principal.getName(), form);
                 redirect.addFlashAttribute("success", "Your appointment was updated.");
-                log.info("Exiting edit() for appointment {}", id);
                 return "redirect:/patient/appointments";
             } catch (BookingException e) {
                 model.addAttribute("error", e.getMessage());
@@ -213,7 +205,6 @@ public class AppointmentController {
      */
     @PostMapping("/appointments/{id}/cancel")
     public String cancel(@PathVariable Long id, Principal principal, RedirectAttributes redirect) {
-        log.info("Entering cancel() for appointment {}", id);
         try {
             appointmentService.cancel(id, principal.getName());
             redirect.addFlashAttribute("success", "Your appointment was cancelled.");

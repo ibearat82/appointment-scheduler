@@ -1,7 +1,5 @@
 package com.gcu.scheduler.controller;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -21,8 +19,6 @@ import jakarta.validation.Valid;
  */
 @Controller
 public class AuthController {
-
-    private static final Logger log = LoggerFactory.getLogger(AuthController.class);
 
     private final UserService userService;
 
@@ -62,7 +58,6 @@ public class AuthController {
     @PostMapping("/register")
     public String register(@Valid @ModelAttribute("form") RegistrationForm form, BindingResult result,
                            RedirectAttributes redirect) {
-        log.info("Entering register() for {}", form.getEmail());
         if (result.hasErrors()) {
             return "register";
         }
@@ -73,7 +68,6 @@ public class AuthController {
             return "register";
         }
         redirect.addFlashAttribute("success", "Account created. Please log in.");
-        log.info("Exiting register() - account created for {}", form.getEmail());
         return "redirect:/login";
     }
 }
