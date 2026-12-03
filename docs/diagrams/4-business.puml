@@ -1,7 +1,9 @@
 @startuml
 !include common.iuml
-title Business services (package com.gcu.scheduler.service)
+title Business services (package com.gcu.scheduler.service), updated in Milestone 5
 class AppointmentService <<Service>> {
+  - {static} log : Logger
+  ~ {static} SLOT_TAKEN_MESSAGE : String
   - appointmentRepository : AppointmentRepository
   - timeSlotRepository : TimeSlotRepository
   - visitTypeService : VisitTypeService
@@ -57,7 +59,6 @@ class UserService <<Service>> {
   + toProfileForm(user : User) : ProfileForm
   + updateProfile(email : String, form : ProfileForm) : User
   + countPatients() : long
-  + findAll() : List<User>
 }
 interface UserDetailsService <<Spring Security>> {
   + loadUserByUsername(username : String) : UserDetails

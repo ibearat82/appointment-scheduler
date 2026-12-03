@@ -1,7 +1,8 @@
 @startuml
 !include common.iuml
-title Controllers (presentation, package com.gcu.scheduler.controller)
+title Controllers (presentation, package com.gcu.scheduler.controller), updated in Milestone 5
 class HomeController <<Controller>> {
+  - {static} ADMIN_AUTHORITY : String
   - visitTypeService : VisitTypeService
   --
   + home(model : Model) : String
@@ -29,6 +30,8 @@ class AppointmentController <<Controller>> {
   + showEdit(id : Long, date : LocalDate, principal : Principal, model : Model) : String
   + edit(id : Long, date : LocalDate, form : BookingForm, result : BindingResult, principal : Principal, model : Model, redirect : RedirectAttributes) : String
   + cancel(id : Long, principal : Principal, redirect : RedirectAttributes) : String
+  - toBookingForm(appointment : Appointment) : BookingForm
+  - dayToShow(requestedDate : LocalDate, appointment : Appointment) : LocalDate
   - populateSlotChoices(model : Model, requestedDate : LocalDate) : void
 }
 class ProfileController <<Controller>> {
@@ -57,6 +60,7 @@ class AdminController <<Controller>> {
   + completeAppointment(id : Long, redirect : RedirectAttributes) : String
 }
 class GlobalExceptionHandler <<ControllerAdvice>> {
+  - {static} log : Logger
   --
   + notFound(ex : ResourceNotFoundException, model : Model) : String
   + forbidden(ex : AccessDeniedBusinessException, model : Model) : String

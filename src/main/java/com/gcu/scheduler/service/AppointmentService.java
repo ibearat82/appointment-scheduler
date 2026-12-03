@@ -31,15 +31,26 @@ import com.gcu.scheduler.repository.TimeSlotRepository;
 @Service
 public class AppointmentService {
 
+    /** Logger for business events that are not plain method entry/exit. */
     private static final Logger log = LoggerFactory.getLogger(AppointmentService.class);
 
+    /** Message shown when a slot is taken by someone else (checked in two places). */
+    static final String SLOT_TAKEN_MESSAGE = "Sorry, that time slot was just taken. Please choose another time.";
+
+    /** Appointment DAO. */
     private final AppointmentRepository appointmentRepository;
+    /** Time slot DAO (used to lock, close, and reopen slots). */
     private final TimeSlotRepository timeSlotRepository;
+    /** Looks up visit types. */
     private final VisitTypeService visitTypeService;
+    /** Looks up the logged-in user. */
     private final UserService userService;
+    /** Clock in the office time zone; replaced by a fixed clock in unit tests. */
     private final Clock clock;
 
     /**
+     * Creates the service with its collaborators (constructor injection).
+     *
      * @param appointmentRepository appointment DAO (injected)
      * @param timeSlotRepository    time slot DAO (injected)
      * @param visitTypeService      visit type service (injected)
@@ -90,6 +101,8 @@ public class AppointmentService {
      * @param userEmail     the logged-in user's email
      * @param form          validated booking form with the new choices
      * @return the updated appointment
+     * @throws BookingException if the appointment is completed or past, the
+     *         visit type is inactive, or the new slot is taken or past
      */
     @Transactional
     public Appointment reschedule(Long appointmentId, String userEmail, BookingForm form) {
@@ -109,8 +122,7 @@ public class AppointmentService {
             timeSlotRepository.save(newSlot);
             timeSlotRepository.save(oldSlot);
         }
-        Appointment saved = saveCatchingDoubleBooking(appointment);
-        return saved;
+        return saveCatchingDoubleBooking(appointment);
     }
 
     /**
@@ -118,6 +130,7 @@ public class AppointmentService {
      *
      * @param appointmentId the appointment to cancel
      * @param userEmail     the logged-in user's email
+     * @throws BookingException if the appointment is completed or in the past
      */
     @Transactional
     public void cancel(Long appointmentId, String userEmail) {
@@ -134,6 +147,7 @@ public class AppointmentService {
      * Marks a past or current appointment as completed (admin only).
      *
      * @param appointmentId the appointment id
+     * @throws ResourceNotFoundException if the appointment does not exist
      */
     @Transactional
     public void markCompleted(Long appointmentId) {
@@ -166,8 +180,10 @@ public class AppointmentService {
     }
 
     /**
+     * Lists every appointment of one patient, past and upcoming.
+     *
      * @param patientEmail the logged-in patient's email
-     * @return the patient's appointments
+     * @return the patient's appointments in date/time order
      */
     @Transactional(readOnly = true)
     public List<Appointment> findForPatient(String patientEmail) {
@@ -176,6 +192,8 @@ public class AppointmentService {
     }
 
     /**
+     * Lists the patient's appointments that are still booked and have not started.
+     *
      * @param patientEmail the logged-in patient's email
      * @return the patient's upcoming booked appointments
      */
@@ -187,28 +205,45 @@ public class AppointmentService {
                 .toList();
     }
 
-    /** @return all appointments (admin view) */
+    /**
+     * Lists every appointment in the system (office staff view).
+     *
+     * @return all appointments in date/time order
+     */
     @Transactional(readOnly = true)
     public List<Appointment> findAll() {
         return appointmentRepository.findAllOrdered();
     }
 
     /**
+     * Lists one day's appointments for the office schedule.
+     *
      * @param date the day
-     * @return appointments on that day (office schedule)
+     * @return appointments on that day in time order
      */
     @Transactional(readOnly = true)
     public List<Appointment> findByDate(LocalDate date) {
         return appointmentRepository.findByDate(date);
     }
 
-    /** @return today's date in the office time zone */
+    /**
+     * Gives today's date from the injected clock so pages and tests agree.
+     *
+     * @return today's date in the office time zone
+     */
     public LocalDate today() {
         return LocalDate.now(clock);
     }
 
     // ---------------------------------------------------------------- helpers
 
+    /**
+     * Loads a visit type and checks that patients may still book it.
+     *
+     * @param visitTypeId the visit type id from the form
+     * @return the active visit type
+     * @throws BookingException if the visit type has been deactivated
+     */
     private VisitType requireActiveVisitType(Long visitTypeId) {
         VisitType visitType = visitTypeService.findById(visitTypeId);
         if (!visitType.isActive()) {
@@ -217,6 +252,15 @@ public class AppointmentService {
         return visitType;
     }
 
+    /**
+     * Locks a slot row and checks it can be booked: it must exist, be in the
+     * future, and have no appointment.
+     *
+     * @param slotId the slot id from the form
+     * @return the locked, open slot
+     * @throws ResourceNotFoundException if the slot does not exist
+     * @throws BookingException if the slot is in the past or already taken
+     */
     private TimeSlot lockOpenFutureSlot(Long slotId) {
         TimeSlot slot = timeSlotRepository.findByIdForUpdate(slotId)
                 .orElseThrow(() -> new ResourceNotFoundException("Time slot", slotId));
@@ -224,11 +268,17 @@ public class AppointmentService {
             throw new BookingException("That time has already passed. Please choose a future time.");
         }
         if (!slot.isAvailable() || appointmentRepository.existsByTimeSlotId(slotId)) {
-            throw new BookingException("Sorry, that time slot was just taken. Please choose another time.");
+            throw new BookingException(SLOT_TAKEN_MESSAGE);
         }
         return slot;
     }
 
+    /**
+     * Checks that an appointment may still be rescheduled or cancelled.
+     *
+     * @param appointment the appointment to change
+     * @throws BookingException if it is completed or already in the past
+     */
     private void requireChangeable(Appointment appointment) {
         if (appointment.getStatus() == AppointmentStatus.COMPLETED) {
             throw new BookingException("Completed appointments cannot be changed.");
@@ -238,16 +288,30 @@ public class AppointmentService {
         }
     }
 
+    /**
+     * Saves and flushes an appointment so the database's UNIQUE key on
+     * slot_id is checked now, turning a race into a friendly message.
+     *
+     * @param appointment the appointment to save
+     * @return the saved appointment
+     * @throws BookingException if another booking took the slot first
+     */
     private Appointment saveCatchingDoubleBooking(Appointment appointment) {
         try {
             return appointmentRepository.saveAndFlush(appointment);
         } catch (DataIntegrityViolationException e) {
             // UNIQUE key on appointments.slot_id caught a race the service check missed
             log.warn("Double booking blocked by database constraint: {}", e.getMostSpecificCause().getMessage());
-            throw new BookingException("Sorry, that time slot was just taken. Please choose another time.");
+            throw new BookingException(SLOT_TAKEN_MESSAGE);
         }
     }
 
+    /**
+     * Trims patient notes and stores blank notes as null.
+     *
+     * @param notes notes typed on the form (may be null)
+     * @return trimmed notes, or null if empty
+     */
     private String cleanNotes(String notes) {
         return (notes == null || notes.isBlank()) ? null : notes.trim();
     }

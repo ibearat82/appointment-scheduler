@@ -1,6 +1,6 @@
 @startuml
 !include common.iuml
-title Form models (DTOs, package com.gcu.scheduler.dto)
+title Form models (DTOs, package com.gcu.scheduler.dto), updated in Milestone 5
 class RegistrationForm {
   - firstName : String
   - lastName : String
@@ -37,4 +37,12 @@ class SlotGenerationForm {
   + isTimeRangeValid() : boolean
   + getters / setters
 }
+class FormPatterns <<Utility>> {
+  + {static} PHONE : String
+  + {static} PHONE_MESSAGE : String
+  --
+  - FormPatterns()
+}
+RegistrationForm ..> FormPatterns : phone rule
+ProfileForm ..> FormPatterns : phone rule
 @enduml

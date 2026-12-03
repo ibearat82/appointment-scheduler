@@ -5,9 +5,12 @@ package com.gcu.scheduler.exception;
  */
 public class ResourceNotFoundException extends RuntimeException {
 
+    /** Serialization version for this exception class. */
     private static final long serialVersionUID = 1L;
 
     /**
+     * Creates the exception with a message naming the record and id.
+     *
      * @param resource the kind of record, e.g. "Appointment"
      * @param id       the id that was requested
      */

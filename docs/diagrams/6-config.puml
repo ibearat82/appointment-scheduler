@@ -1,6 +1,6 @@
 @startuml
 !include common.iuml
-title Configuration and cross-cutting classes (package com.gcu.scheduler.config)
+title Configuration and cross-cutting classes (package com.gcu.scheduler.config), updated in Milestone 5
 class SecurityConfig <<Configuration>> {
   --
   + passwordEncoder() : PasswordEncoder
@@ -38,6 +38,8 @@ class ClockConfig <<Configuration>> {
   + clock() : Clock
 }
 class DataInitializer <<Component>> {
+  - {static} log : Logger
+  - {static} DEFAULT_ADMIN_PHONE : String
   - userRepository : UserRepository
   - passwordEncoder : PasswordEncoder
   - adminEmail : String

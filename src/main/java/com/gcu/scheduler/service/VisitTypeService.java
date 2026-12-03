@@ -19,12 +19,17 @@ import com.gcu.scheduler.repository.VisitTypeRepository;
 @Service
 public class VisitTypeService {
 
+    /** Logger for business events that are not plain method entry/exit. */
     private static final Logger log = LoggerFactory.getLogger(VisitTypeService.class);
 
+    /** Visit type DAO. */
     private final VisitTypeRepository visitTypeRepository;
+    /** Appointment DAO, used to see whether a visit type is in use. */
     private final AppointmentRepository appointmentRepository;
 
     /**
+     * Creates the service with its DAOs (constructor injection).
+     *
      * @param visitTypeRepository   visit type DAO (injected)
      * @param appointmentRepository appointment DAO (injected)
      */
@@ -33,19 +38,29 @@ public class VisitTypeService {
         this.appointmentRepository = appointmentRepository;
     }
 
-    /** @return visit types patients can book */
+    /**
+     * Lists the visit types patients can book.
+     *
+     * @return visit types patients can book
+     */
     @Transactional(readOnly = true)
     public List<VisitType> findActive() {
         return visitTypeRepository.findByActiveTrueOrderByNameAsc();
     }
 
-    /** @return all visit types, including inactive ones (admin view) */
+    /**
+     * Lists every visit type, including inactive ones, for the office staff.
+     *
+     * @return all visit types, including inactive ones (admin view)
+     */
     @Transactional(readOnly = true)
     public List<VisitType> findAll() {
         return visitTypeRepository.findAllByOrderByNameAsc();
     }
 
     /**
+     * Loads one visit type.
+     *
      * @param id the visit type id
      * @return the visit type
      * @throws ResourceNotFoundException if it does not exist
@@ -73,8 +88,7 @@ public class VisitTypeService {
             throw new BookingException("A visit type named '" + name + "' already exists.");
         }
         visitType.setName(name);
-        VisitType saved = visitTypeRepository.save(visitType);
-        return saved;
+        return visitTypeRepository.save(visitType);
     }
 
     /**

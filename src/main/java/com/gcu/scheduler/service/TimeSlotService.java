@@ -24,16 +24,22 @@ import com.gcu.scheduler.repository.TimeSlotRepository;
 @Service
 public class TimeSlotService {
 
+    /** Logger for business events that are not plain method entry/exit. */
     private static final Logger log = LoggerFactory.getLogger(TimeSlotService.class);
 
     /** How many days ahead patients can see open slots. */
     public static final int BOOKING_WINDOW_DAYS = 30;
 
+    /** Time slot DAO. */
     private final TimeSlotRepository timeSlotRepository;
+    /** Appointment DAO, used to stop a booked slot from being deleted. */
     private final AppointmentRepository appointmentRepository;
+    /** Clock in the office time zone; replaced by a fixed clock in unit tests. */
     private final Clock clock;
 
     /**
+     * Creates the service with its DAOs and clock (constructor injection).
+     *
      * @param timeSlotRepository    time slot DAO (injected)
      * @param appointmentRepository appointment DAO (injected)
      * @param clock                 clock in the office time zone (injected, replaceable in tests)
@@ -77,13 +83,19 @@ public class TimeSlotService {
                 .toList();
     }
 
-    /** @return all slots from today on, open or booked (admin view) */
+    /**
+     * Lists every slot from today on, open or booked, for the office staff.
+     *
+     * @return all slots from today on, open or booked (admin view)
+     */
     @Transactional(readOnly = true)
     public List<TimeSlot> findUpcomingSlots() {
         return timeSlotRepository.findBySlotDateGreaterThanEqualOrderBySlotDateAscStartTimeAsc(LocalDate.now(clock));
     }
 
     /**
+     * Loads one time slot.
+     *
      * @param id the slot id
      * @return the slot
      * @throws ResourceNotFoundException if it does not exist

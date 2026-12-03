@@ -17,6 +17,15 @@ import org.springframework.security.web.SecurityFilterChain;
 public class SecurityConfig {
 
     /**
+     * Creates the configuration; Spring calls this at startup.
+     */
+    public SecurityConfig() {
+        // nothing to set up
+    }
+
+    /**
+     * Creates the password encoder; BCrypt adds a random salt to every hash.
+     *
      * @return the BCrypt encoder used to hash and check passwords
      */
     @Bean

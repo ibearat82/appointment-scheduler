@@ -32,12 +32,18 @@ import jakarta.validation.Valid;
 @RequestMapping("/admin")
 public class AdminController {
 
+    /** Appointment rules and lists. */
     private final AppointmentService appointmentService;
+    /** Opens, lists, and removes time slots. */
     private final TimeSlotService timeSlotService;
+    /** Adds, edits, and removes visit types. */
     private final VisitTypeService visitTypeService;
+    /** Counts patients for the dashboard. */
     private final UserService userService;
 
     /**
+     * Creates the controller with the services it calls (constructor injection).
+     *
      * @param appointmentService appointment service (injected)
      * @param timeSlotService    time slot service (injected)
      * @param visitTypeService   visit type service (injected)

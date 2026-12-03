@@ -41,6 +41,13 @@ public class MethodLoggingAspect {
     /** Longest text value written to the log before it is shortened. */
     private static final int MAX_TEXT = 60;
 
+    /**
+     * Creates the aspect; Spring applies it to the three layers at startup.
+     */
+    public MethodLoggingAspect() {
+        // nothing to set up
+    }
+
     /** Any method of a class in the controller package. */
     @Pointcut("within(com.gcu.scheduler.controller..*)")
     public void controllerLayer() {
@@ -115,6 +122,12 @@ public class MethodLoggingAspect {
         return declaringType;
     }
 
+    /**
+     * Joins the summaries of all method arguments into one string.
+     *
+     * @param args the method arguments
+     * @return comma-separated argument summaries
+     */
     private String describeArgs(Object[] args) {
         StringJoiner joiner = new StringJoiner(", ");
         for (Object arg : args) {

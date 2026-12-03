@@ -1,7 +1,5 @@
 package com.gcu.scheduler.service;
 
-import java.util.List;
-
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
@@ -24,10 +22,14 @@ import com.gcu.scheduler.repository.UserRepository;
 @Service
 public class UserService implements UserDetailsService {
 
+    /** User DAO. */
     private final UserRepository userRepository;
+    /** Hashes and checks passwords with BCrypt. */
     private final PasswordEncoder passwordEncoder;
 
     /**
+     * Creates the service with the user DAO and password encoder (constructor injection).
+     *
      * @param userRepository  user DAO (injected)
      * @param passwordEncoder BCrypt encoder (injected)
      */
@@ -76,11 +78,12 @@ public class UserService implements UserDetailsService {
         user.setDateOfBirth(form.getDateOfBirth());
         user.setPasswordHash(passwordEncoder.encode(form.getPassword()));
         user.setRole(Role.PATIENT);
-        User saved = userRepository.save(user);
-        return saved;
+        return userRepository.save(user);
     }
 
     /**
+     * Loads the logged-in user's account.
+     *
      * @param email the logged-in user's email
      * @return the user
      * @throws ResourceNotFoundException if the user does not exist
@@ -120,19 +123,16 @@ public class UserService implements UserDetailsService {
         user.setLastName(form.getLastName().trim());
         user.setPhone(form.getPhone().trim());
         user.setDateOfBirth(form.getDateOfBirth());
-        User saved = userRepository.save(user);
-        return saved;
+        return userRepository.save(user);
     }
 
-    /** @return number of patient accounts (admin dashboard) */
+    /**
+     * Counts patient accounts for the admin dashboard.
+     *
+     * @return number of patient accounts (admin dashboard)
+     */
     @Transactional(readOnly = true)
     public long countPatients() {
         return userRepository.countByRole(Role.PATIENT);
-    }
-
-    /** @return all users (admin view) */
-    @Transactional(readOnly = true)
-    public List<User> findAll() {
-        return userRepository.findAll();
     }
 }

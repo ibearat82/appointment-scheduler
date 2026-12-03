@@ -24,9 +24,12 @@ import jakarta.validation.Valid;
 @RequestMapping("/profile")
 public class ProfileController {
 
+    /** Loads and updates the logged-in user's profile. */
     private final UserService userService;
 
     /**
+     * Creates the controller with the user service (constructor injection).
+     *
      * @param userService user service (injected)
      */
     public ProfileController(UserService userService) {

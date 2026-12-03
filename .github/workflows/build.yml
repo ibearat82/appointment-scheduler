@@ -1,8 +1,10 @@
 # ---------------------------------------------------------------
-# Appointment Scheduler - automated build pipeline (Milestone 4)
+# Appointment Scheduler - automated build pipeline (Milestones 4 and 5)
 #
 # On every push and pull request to main:
 #   1. build   - compile, run the unit tests, package the JAR (Maven)
+#   1b. docs   - generate the JavaDoc site and save it as an artifact
+#                (Milestone 5; runs beside docker, never blocks a release)
 # On a push to main only (after the build passes):
 #   2. docker  - build the container image and push it to Docker Hub
 #                with two tags: latest and the short commit id
@@ -52,6 +54,33 @@ jobs:
           name: appointment-scheduler-jar
           path: target/*.jar
           retention-days: 7
+
+  docs:
+    name: Generate JavaDoc
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Generate JavaDoc
+        run: mvn -B javadoc:javadoc
+
+      - name: Upload the JavaDoc site
+        uses: actions/upload-artifact@v4
+        with:
+          name: appointment-scheduler-javadoc
+          path: |
+            target/reports/apidocs
+            target/site/apidocs
+          retention-days: 30
 
   docker:
     name: Build and push image (Docker Hub)

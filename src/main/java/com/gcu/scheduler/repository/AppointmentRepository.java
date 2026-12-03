@@ -17,6 +17,8 @@ import com.gcu.scheduler.model.Appointment;
 public interface AppointmentRepository extends JpaRepository<Appointment, Long> {
 
     /**
+     * Finds one patient's appointments, earliest first (My Appointments page).
+     *
      * @param patientId the patient's user id
      * @return the patient's appointments in date/time order
      */
@@ -24,11 +26,17 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long> 
          + "order by a.timeSlot.slotDate asc, a.timeSlot.startTime asc")
     List<Appointment> findByPatientIdOrdered(@Param("patientId") Long patientId);
 
-    /** @return every appointment in date/time order (admin view) */
+    /**
+     * Finds every appointment, earliest first.
+     *
+     * @return every appointment in date/time order (admin view)
+     */
     @Query("select a from Appointment a order by a.timeSlot.slotDate asc, a.timeSlot.startTime asc")
     List<Appointment> findAllOrdered();
 
     /**
+     * Finds the appointments on one day, earliest first.
+     *
      * @param date the day
      * @return appointments on that day in time order (office schedule)
      */
@@ -36,12 +44,16 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long> 
     List<Appointment> findByDate(@Param("date") LocalDate date);
 
     /**
+     * Checks whether a time slot already holds an appointment.
+     *
      * @param slotId the time slot id
      * @return true if an appointment uses the slot
      */
     boolean existsByTimeSlotId(Long slotId);
 
     /**
+     * Checks whether any appointment uses a visit type, before it is deleted.
+     *
      * @param visitTypeId the visit type id
      * @return true if any appointment uses the visit type
      */

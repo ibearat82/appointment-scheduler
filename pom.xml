@@ -13,7 +13,7 @@
 
     <groupId>com.gcu</groupId>
     <artifactId>appointment-scheduler</artifactId>
-    <version>0.4.0</version>
+    <version>1.0.0</version>
     <name>appointment-scheduler</name>
     <description>CST-323 CLC Project - Doctor's Office Appointment Scheduling Application (Group A2)</description>
 
@@ -102,6 +102,22 @@
             <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
+            </plugin>
+            <!-- Milestone 5: code documentation. Run "mvn javadoc:javadoc";
+                 the site is written to target/reports/apidocs (open index.html).
+                 Version comes from the Spring Boot parent. -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-javadoc-plugin</artifactId>
+                <configuration>
+                    <show>private</show>
+                    <doctitle>Appointment Scheduler ${project.version} API</doctitle>
+                    <windowtitle>Appointment Scheduler ${project.version} API</windowtitle>
+                    <bottom>CST-323 CLC Project, Group A2: Imam Bearat and Eliezer Centeno Paz</bottom>
+                    <doclint>all,-missing</doclint>
+                    <quiet>true</quiet>
+                    <failOnError>false</failOnError>
+                </configuration>
             </plugin>
         </plugins>
     </build>

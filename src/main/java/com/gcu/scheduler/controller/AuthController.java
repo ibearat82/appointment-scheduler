@@ -20,16 +20,23 @@ import jakarta.validation.Valid;
 @Controller
 public class AuthController {
 
+    /** Registers new patient accounts. */
     private final UserService userService;
 
     /**
+     * Creates the controller with the user service (constructor injection).
+     *
      * @param userService user service (injected)
      */
     public AuthController(UserService userService) {
         this.userService = userService;
     }
 
-    /** @return the login view */
+    /**
+     * Shows the login page; Spring Security handles the form POST.
+     *
+     * @return the login view
+     */
     @GetMapping("/login")
     public String login() {
         return "login";

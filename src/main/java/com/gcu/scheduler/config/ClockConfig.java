@@ -15,7 +15,18 @@ import com.gcu.scheduler.AppointmentSchedulerApplication;
 @Configuration
 public class ClockConfig {
 
-    /** @return the system clock in America/Phoenix */
+    /**
+     * Creates the configuration; Spring calls this at startup.
+     */
+    public ClockConfig() {
+        // nothing to set up
+    }
+
+    /**
+     * Creates the clock bean that services use for "now" and "today".
+     *
+     * @return the system clock in America/Phoenix
+     */
     @Bean
     public Clock clock() {
         return Clock.system(ZoneId.of(AppointmentSchedulerApplication.OFFICE_TIME_ZONE));

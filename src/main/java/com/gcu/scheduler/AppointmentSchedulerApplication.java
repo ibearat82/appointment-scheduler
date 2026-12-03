@@ -20,6 +20,13 @@ public class AppointmentSchedulerApplication {
     public static final String OFFICE_TIME_ZONE = "America/Phoenix";
 
     /**
+     * Creates the application class; Spring Boot needs a public no-argument constructor.
+     */
+    public AppointmentSchedulerApplication() {
+        // nothing to set up
+    }
+
+    /**
      * Starts the Spring Boot application.
      *
      * @param args command-line arguments

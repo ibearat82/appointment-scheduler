@@ -22,12 +22,16 @@ import jakarta.persistence.LockModeType;
 public interface TimeSlotRepository extends JpaRepository<TimeSlot, Long> {
 
     /**
+     * Finds the open slots on one day, earliest first.
+     *
      * @param date the day to search
      * @return open slots on that day, earliest first
      */
     List<TimeSlot> findBySlotDateAndAvailableTrueOrderByStartTimeAsc(LocalDate date);
 
     /**
+     * Finds the open slots in a date range (the patient booking window).
+     *
      * @param from first day (inclusive)
      * @param to   last day (inclusive)
      * @return open slots in the range, in date/time order
@@ -35,12 +39,16 @@ public interface TimeSlotRepository extends JpaRepository<TimeSlot, Long> {
     List<TimeSlot> findBySlotDateBetweenAndAvailableTrueOrderBySlotDateAscStartTimeAsc(LocalDate from, LocalDate to);
 
     /**
+     * Finds every slot, open or booked, from a day onward.
+     *
      * @param from first day (inclusive)
      * @return all slots from that day on, in date/time order (admin view)
      */
     List<TimeSlot> findBySlotDateGreaterThanEqualOrderBySlotDateAscStartTimeAsc(LocalDate from);
 
     /**
+     * Checks whether a slot already starts at a date and time, so slots are not created twice.
+     *
      * @param date      the day
      * @param startTime the start time
      * @return true if a slot already starts at that date and time

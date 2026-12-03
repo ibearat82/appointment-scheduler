@@ -4,7 +4,7 @@ CST-323 Cloud Computing, CLC Project, **Group A2**: Imam Bearat and Eliezer Cent
 
 This is a Spring Boot web app for a doctor's office. Patients register, see open times, book a visit, and can reschedule or cancel it. Office staff manage visit types, open time slots, and see every appointment.
 
-**Milestone 4:** iteration 3, running on **Microsoft Azure** with DevOps: entry/exit logging, Loggly, Uptime Robot, and a GitHub Actions build pipeline.
+**Milestone 5 (final, v1.0.0):** the finished app on **Microsoft Azure** with DevOps (entry/exit logging, Loggly, Uptime Robot, GitHub Actions), JavaDoc on every class, method, and field, and a refactoring pass.
 
 **Live app:** https://appt-scheduler-a2.kindpond-56c86e8c.westus2.azurecontainerapps.io
 
@@ -22,7 +22,8 @@ This is a Spring Boot web app for a doctor's office. Patients register, see open
 | Cloud logging | Loggly (`logback-ext-loggly`, `cloud` profile) |
 | Monitoring | Spring Boot Actuator `/actuator/health` + Uptime Robot |
 | Build pipeline | GitHub Actions (`.github/workflows/build.yml`) |
-| Tests | JUnit 5 + Mockito |
+| Tests | JUnit 5 + Mockito (10 unit tests) |
+| Code documentation | JavaDoc (`maven-javadoc-plugin`) |
 | Container | Docker (multi-stage build, Java 21 JRE image) |
 | Cloud | Azure Container Apps + Azure Database for MySQL Flexible Server 8.4 |
 
@@ -33,7 +34,7 @@ service/     -> business rules: AppointmentService, TimeSlotService, VisitTypeSe
 repository/  -> data access (DAO): Spring Data JPA interfaces
 model/       -> JPA entities: User, VisitType, TimeSlot, Appointment
 config/      -> SecurityConfig, WebConfig + LoggingInterceptor, MethodLoggingAspect, ClockConfig, DataInitializer
-dto/         -> form objects with Bean Validation
+dto/         -> form objects with Bean Validation (shared rules in FormPatterns)
 exception/   -> business exceptions, handled by controller/GlobalExceptionHandler
 database/    -> appointment_scheduler.sql (DDL + seed data)
 ```
@@ -94,13 +95,13 @@ The app runs as a Docker container on **Azure Container Apps** and uses **Azure 
 ### 2. Container image: build and push to Docker Hub
 From the project folder (Docker Desktop running):
 ```
-docker build --platform linux/amd64 -t ibearat82/appointment-scheduler:0.4 .
+docker build --platform linux/amd64 -t ibearat82/appointment-scheduler:1.0 .
 docker login
-docker push ibearat82/appointment-scheduler:0.4
+docker push ibearat82/appointment-scheduler:1.0
 ```
 Optional local test against the Azure database:
 ```
-docker run --rm -p 8080:8080 -e DB_URL="<jdbc url>" -e DB_USERNAME="<user>" -e DB_PASSWORD="<password>" ibearat82/appointment-scheduler:0.4
+docker run --rm -p 8080:8080 -e DB_URL="<jdbc url>" -e DB_USERNAME="<user>" -e DB_PASSWORD="<password>" ibearat82/appointment-scheduler:1.0
 ```
 
 ### 3. App: Azure Container App
@@ -142,6 +143,7 @@ Push to `main`. The GitHub Actions pipeline (below) builds, tests, and pushes a 
 ### Build pipeline (GitHub Actions)
 `.github/workflows/build.yml` runs on every push and pull request to `main`:
 1. **build**: JDK 21, `mvn -B verify` (compile + unit tests + JAR), JAR saved as a build artifact.
+1. **docs** (Milestone 5, after build): `mvn -B javadoc:javadoc`, the JavaDoc site saved as the artifact `appointment-scheduler-javadoc`. It runs beside the docker job, so a docs problem never blocks a release.
 2. **docker** (push to `main` only): builds the image and pushes `ibearat82/appointment-scheduler:latest` and `:<short commit id>` to Docker Hub.
 3. **deploy** (only if `AZURE_CREDENTIALS` exists): `az containerapp update` to the new image.
 
@@ -150,3 +152,22 @@ Repository secrets (**Settings → Secrets and variables → Actions**): `DOCKER
 az ad sp create-for-rbac --name gh-appt-scheduler --role contributor \
   --scopes /subscriptions/<subscription-id>/resourceGroups/rg-appointment-scheduler --json-auth
 ```
+
+## Code documentation (Milestone 5)
+Every class, constructor, method, and field has a JavaDoc comment, including the entity and form getters/setters, private helpers, and the unit tests.
+
+Generate the documentation site:
+```
+mvn javadoc:javadoc
+```
+Then open `target/reports/apidocs/index.html` (older Maven JavaDoc plugins write to `target/site/apidocs`). In Spring Tool Suite: right-click the project → **Run As → Maven build...** → goal `javadoc:javadoc`.
+
+The pipeline also builds the site on every push: open the run on the **Actions** tab and download `appointment-scheduler-javadoc`.
+
+## Refactoring (Milestone 5)
+- Shared phone validation rule moved to `dto/FormPatterns` (used by registration and profile forms).
+- Repeated "slot was just taken" message in `AppointmentService` replaced by one constant.
+- Reschedule pages: duplicated form-filling and day-picking code in `AppointmentController` moved into `toBookingForm()` and `dayToShow()`.
+- `HomeController` checks the admin role through the `Role` enum instead of a typed string.
+- Leftover `saved` variables (from the hand-written logging removed in Milestone 4) and the unused `UserService.findAll()` removed.
+- Four new unit tests for `TimeSlotService` (slot generation and deletion rules).

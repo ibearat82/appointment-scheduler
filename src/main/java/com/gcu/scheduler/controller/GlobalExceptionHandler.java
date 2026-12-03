@@ -21,9 +21,19 @@ import com.gcu.scheduler.exception.ResourceNotFoundException;
 @ControllerAdvice
 public class GlobalExceptionHandler {
 
+    /** Logger for errors that reach this handler. */
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
     /**
+     * Creates the handler; Spring registers it for every controller.
+     */
+    public GlobalExceptionHandler() {
+        // nothing to set up
+    }
+
+    /**
+     * Shows a 404 page when a record such as an appointment does not exist.
+     *
      * @param ex    the missing-record exception
      * @param model view model
      * @return the error view with 404
@@ -36,6 +46,8 @@ public class GlobalExceptionHandler {
     }
 
     /**
+     * Shows a 403 page when a patient opens another patient's appointment.
+     *
      * @param ex    the ownership exception
      * @param model view model
      * @return the error view with 403
@@ -47,6 +59,8 @@ public class GlobalExceptionHandler {
     }
 
     /**
+     * Shows a 400 page for a business rule failure that no controller caught.
+     *
      * @param ex    a business rule exception not handled by the controller
      * @param model view model
      * @return the error view with 400
@@ -58,6 +72,8 @@ public class GlobalExceptionHandler {
     }
 
     /**
+     * Shows a 404 page for a URL that matches no page or file.
+     *
      * @param ex    a request for a page or file that does not exist
      * @param model view model
      * @return the error view with 404
@@ -69,6 +85,8 @@ public class GlobalExceptionHandler {
     }
 
     /**
+     * Shows a 400 page when an id or date in the URL cannot be read.
+     *
      * @param ex    a URL with a badly formed id or date
      * @param model view model
      * @return the error view with 400
@@ -80,6 +98,8 @@ public class GlobalExceptionHandler {
     }
 
     /**
+     * Shows a 500 page for any other error and logs the stack trace.
+     *
      * @param ex    any unexpected exception
      * @param model view model
      * @return the error view with 500
@@ -91,6 +111,14 @@ public class GlobalExceptionHandler {
         return errorView(model, 500, "Something went wrong. Please try again.");
     }
 
+    /**
+     * Fills the model for the shared error page.
+     *
+     * @param model   view model
+     * @param status  HTTP status code to show
+     * @param message message that is safe to show the user
+     * @return the name of the error view
+     */
     private String errorView(Model model, int status, String message) {
         model.addAttribute("status", status);
         model.addAttribute("message", message);

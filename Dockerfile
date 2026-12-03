@@ -3,10 +3,10 @@
 # Multi-stage build: Maven builds the JAR, then only the JAR is
 # copied into a small Java 21 runtime image.
 #
-# Milestone 4: GitHub Actions (.github/workflows/build.yml) builds
+# Milestones 4-5: GitHub Actions (.github/workflows/build.yml) builds
 # and pushes this image on every push to main. Manual build:
-# Build:  docker build --platform linux/amd64 -t ibearat82/appointment-scheduler:0.4 .
-# Run:    docker run -p 8080:8080 -e DB_URL=... -e DB_USERNAME=... -e DB_PASSWORD=... ibearat82/appointment-scheduler:0.4
+# Build:  docker build --platform linux/amd64 -t ibearat82/appointment-scheduler:1.0 .
+# Run:    docker run -p 8080:8080 -e DB_URL=... -e DB_USERNAME=... -e DB_PASSWORD=... ibearat82/appointment-scheduler:1.0
 # ---------------------------------------------------------------
 
 # ---- Stage 1: build the JAR with Maven ----

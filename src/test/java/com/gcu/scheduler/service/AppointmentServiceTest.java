@@ -40,18 +40,33 @@ import com.gcu.scheduler.repository.TimeSlotRepository;
 @ExtendWith(MockitoExtension.class)
 class AppointmentServiceTest {
 
+    /** Creates the test class; JUnit calls this for each test. */
+    AppointmentServiceTest() {
+        // fields are set up in setUp()
+    }
+
+    /** Office time zone used by the fixed test clock. */
     private static final ZoneId ZONE = ZoneId.of("America/Phoenix");
+    /** The fixed "now" for every test: Nov 16, 2026 at 8:00 AM. */
     private static final LocalDateTime NOW = LocalDateTime.of(2026, 11, 16, 8, 0);
 
+    /** Mock appointment DAO. */
     @Mock private AppointmentRepository appointmentRepository;
+    /** Mock time slot DAO. */
     @Mock private TimeSlotRepository timeSlotRepository;
+    /** Mock visit type service. */
     @Mock private VisitTypeService visitTypeService;
+    /** Mock user service. */
     @Mock private UserService userService;
 
+    /** The service under test, built with the mocks and the fixed clock. */
     private AppointmentService service;
+    /** Test patient with id 1. */
     private User patient;
+    /** Active test visit type with id 10. */
     private VisitType checkup;
 
+    /** Builds the service with a fixed clock and creates the test patient and visit type. */
     @BeforeEach
     void setUp() {
         Clock clock = Clock.fixed(NOW.atZone(ZONE).toInstant(), ZONE);
@@ -68,6 +83,15 @@ class AppointmentServiceTest {
         checkup.setActive(true);
     }
 
+    /**
+     * Builds a 30-minute test slot.
+     *
+     * @param id        slot id
+     * @param date      slot day
+     * @param hour      start hour
+     * @param available whether the slot is open
+     * @return the slot
+     */
     private TimeSlot slot(long id, LocalDate date, int hour, boolean available) {
         TimeSlot s = new TimeSlot();
         s.setId(id);
@@ -78,6 +102,12 @@ class AppointmentServiceTest {
         return s;
     }
 
+    /**
+     * Builds a booking form for the test visit type.
+     *
+     * @param slotId the chosen slot
+     * @return the form
+     */
     private BookingForm form(long slotId) {
         BookingForm f = new BookingForm();
         f.setVisitTypeId(10L);
@@ -85,6 +115,7 @@ class AppointmentServiceTest {
         return f;
     }
 
+    /** Booking an open future slot saves the appointment and closes the slot. */
     @Test
     void bookOpenFutureSlotSucceedsAndClosesSlot() {
         TimeSlot open = slot(5L, NOW.toLocalDate(), 10, true);
@@ -99,6 +130,7 @@ class AppointmentServiceTest {
         assertFalse(open.isAvailable());
     }
 
+    /** Booking a slot that is already taken is rejected and nothing is saved. */
     @Test
     void bookTakenSlotIsRejected() {
         TimeSlot taken = slot(5L, NOW.toLocalDate(), 10, false);
@@ -110,6 +142,7 @@ class AppointmentServiceTest {
         verify(appointmentRepository, never()).saveAndFlush(any());
     }
 
+    /** Booking a slot in the past is rejected with a "passed" message. */
     @Test
     void bookPastSlotIsRejected() {
         TimeSlot past = slot(6L, NOW.toLocalDate().minusDays(1), 10, true);
@@ -121,6 +154,7 @@ class AppointmentServiceTest {
         assertTrue(ex.getMessage().contains("passed"));
     }
 
+    /** Booking an inactive visit type is rejected. */
     @Test
     void bookInactiveVisitTypeIsRejected() {
         checkup.setActive(false);
@@ -130,6 +164,7 @@ class AppointmentServiceTest {
         assertThrows(BookingException.class, () -> service.book("patient@clinic.test", form(5L)));
     }
 
+    /** A patient cannot open another patient's appointment. */
     @Test
     void patientCannotOpenAnotherPatientsAppointment() {
         User other = new User();
@@ -143,6 +178,7 @@ class AppointmentServiceTest {
         assertThrows(AccessDeniedBusinessException.class, () -> service.findForUser(99L, "patient@clinic.test"));
     }
 
+    /** Cancelling deletes the appointment and reopens its slot. */
     @Test
     void cancelReopensTheSlot() {
         TimeSlot booked = slot(7L, NOW.toLocalDate().plusDays(2), 9, false);

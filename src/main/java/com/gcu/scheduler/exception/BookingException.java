@@ -6,9 +6,12 @@ package com.gcu.scheduler.exception;
  */
 public class BookingException extends RuntimeException {
 
+    /** Serialization version for this exception class. */
     private static final long serialVersionUID = 1L;
 
     /**
+     * Creates the exception with a message that is safe to show the user.
+     *
      * @param message a user-friendly description of the rule that was broken
      */
     public BookingException(String message) {

@@ -19,14 +19,24 @@ import com.gcu.scheduler.repository.UserRepository;
 @Component
 public class DataInitializer implements CommandLineRunner {
 
+    /** Logger for the one-time admin creation message. */
     private static final Logger log = LoggerFactory.getLogger(DataInitializer.class);
 
+    /** Office phone number stored on the default admin account. */
+    private static final String DEFAULT_ADMIN_PHONE = "602-555-0100";
+
+    /** User DAO used to check for and save the admin account. */
     private final UserRepository userRepository;
+    /** Hashes the default admin password with BCrypt. */
     private final PasswordEncoder passwordEncoder;
+    /** Default admin email (property app.admin.email). */
     private final String adminEmail;
+    /** Default admin password (property app.admin.password). */
     private final String adminPassword;
 
     /**
+     * Creates the initializer with the user DAO, the password encoder, and the default admin login.
+     *
      * @param userRepository  user DAO (injected)
      * @param passwordEncoder BCrypt encoder (injected)
      * @param adminEmail      default admin email (app.admin.email)
@@ -41,6 +51,11 @@ public class DataInitializer implements CommandLineRunner {
         this.adminPassword = adminPassword;
     }
 
+    /**
+     * Runs once at startup and creates the default office-staff account if the database has no admin.
+     *
+     * @param args command-line arguments (not used)
+     */
     @Override
     public void run(String... args) {
         if (userRepository.countByRole(Role.ADMIN) > 0) {
@@ -50,7 +65,7 @@ public class DataInitializer implements CommandLineRunner {
         admin.setFirstName("Office");
         admin.setLastName("Admin");
         admin.setEmail(adminEmail);
-        admin.setPhone("602-555-0100");
+        admin.setPhone(DEFAULT_ADMIN_PHONE);
         admin.setPasswordHash(passwordEncoder.encode(adminPassword));
         admin.setRole(Role.ADMIN);
         userRepository.save(admin);

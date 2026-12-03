@@ -33,12 +33,18 @@ import jakarta.validation.Valid;
 @RequestMapping("/patient")
 public class AppointmentController {
 
+    /** Books, reschedules, cancels, and lists appointments. */
     private final AppointmentService appointmentService;
+    /** Finds days and times with openings. */
     private final TimeSlotService timeSlotService;
+    /** Lists the visit types a patient can choose. */
     private final VisitTypeService visitTypeService;
+    /** Loads the logged-in patient for the dashboard. */
     private final UserService userService;
 
     /**
+     * Creates the controller with the services it calls (constructor injection).
+     *
      * @param appointmentService appointment service (injected)
      * @param timeSlotService    time slot service (injected)
      * @param visitTypeService   visit type service (injected)
@@ -153,13 +159,9 @@ public class AppointmentController {
                            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
                            Principal principal, Model model) {
         Appointment appointment = appointmentService.findForUser(id, principal.getName());
-        BookingForm form = new BookingForm();
-        form.setVisitTypeId(appointment.getVisitType().getId());
-        form.setSlotId(appointment.getTimeSlot().getId());
-        form.setNotes(appointment.getNotes());
-        model.addAttribute("form", form);
+        model.addAttribute("form", toBookingForm(appointment));
         model.addAttribute("appointment", appointment);
-        populateSlotChoices(model, date != null ? date : appointment.getTimeSlot().getSlotDate());
+        populateSlotChoices(model, dayToShow(date, appointment));
         return "patient/edit";
     }
 
@@ -191,7 +193,7 @@ public class AppointmentController {
             }
         }
         model.addAttribute("appointment", appointment);
-        populateSlotChoices(model, date != null ? date : appointment.getTimeSlot().getSlotDate());
+        populateSlotChoices(model, dayToShow(date, appointment));
         return "patient/edit";
     }
 
@@ -214,7 +216,40 @@ public class AppointmentController {
         return "redirect:/patient/appointments";
     }
 
-    /** Adds visit types, days with openings, the selected day, and its open slots. */
+    /**
+     * Builds a booking form pre-filled with an appointment's current choices,
+     * used by the reschedule page.
+     *
+     * @param appointment the appointment being rescheduled
+     * @return a form holding its visit type, slot, and notes
+     */
+    private BookingForm toBookingForm(Appointment appointment) {
+        BookingForm form = new BookingForm();
+        form.setVisitTypeId(appointment.getVisitType().getId());
+        form.setSlotId(appointment.getTimeSlot().getId());
+        form.setNotes(appointment.getNotes());
+        return form;
+    }
+
+    /**
+     * Picks the day the reschedule page shows: the day the patient chose, or
+     * the appointment's current day when none was chosen.
+     *
+     * @param requestedDate the day from the URL (may be null)
+     * @param appointment   the appointment being rescheduled
+     * @return the day to show open slots for
+     */
+    private LocalDate dayToShow(LocalDate requestedDate, Appointment appointment) {
+        return requestedDate != null ? requestedDate : appointment.getTimeSlot().getSlotDate();
+    }
+
+    /**
+     * Adds what the booking and reschedule pages need: active visit types,
+     * days with openings, the selected day, and that day's open slots.
+     *
+     * @param model         view model to fill
+     * @param requestedDate the day the user picked, or null for the first day with openings
+     */
     private void populateSlotChoices(Model model, LocalDate requestedDate) {
         List<LocalDate> days = timeSlotService.findDaysWithOpenSlots();
         LocalDate selected = requestedDate != null ? requestedDate : (days.isEmpty() ? null : days.get(0));

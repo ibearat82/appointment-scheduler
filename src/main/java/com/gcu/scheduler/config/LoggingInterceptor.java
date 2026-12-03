@@ -18,12 +18,24 @@ import jakarta.servlet.http.HttpServletResponse;
 @Component
 public class LoggingInterceptor implements HandlerInterceptor {
 
+    /** Logger for request in/out lines. */
     private static final Logger log = LoggerFactory.getLogger(LoggingInterceptor.class);
+    /** Request attribute that holds the start time, used to work out the duration. */
     private static final String START_ATTR = "requestStartMillis";
 
     /**
-     * Logs the request before the controller runs.
+     * Creates the interceptor; Spring registers it through WebConfig.
+     */
+    public LoggingInterceptor() {
+        // nothing to set up
+    }
+
+    /**
+     * Logs the request before the controller runs and records the start time.
      *
+     * @param request  the incoming request (method, URL, and logged-in user are logged)
+     * @param response the response (not used here)
+     * @param handler  the controller method that will handle the request
      * @return always true so the request continues
      */
     @Override
@@ -35,7 +47,13 @@ public class LoggingInterceptor implements HandlerInterceptor {
     }
 
     /**
-     * Logs the response status and how long the request took.
+     * Logs the response status and how long the request took, plus the
+     * exception if the request failed.
+     *
+     * @param request  the finished request
+     * @param response the response whose status is logged
+     * @param handler  the controller method that handled the request
+     * @param ex       the exception thrown by the handler, or null if none
      */
     @Override
     public void afterCompletion(HttpServletRequest request, HttpServletResponse response, Object handler,
